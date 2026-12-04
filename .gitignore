@@ -12,9 +12,7 @@ lib/*/
 # custom junk
 .DS_Store
 *.db
-out/
-Deploy*/
-shop/
+out*/
 
 # Compiled class file
 *.class
