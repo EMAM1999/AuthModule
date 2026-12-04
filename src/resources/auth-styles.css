@@ -1,0 +1,127 @@
+.root {
+    -fx-font-family: "Segoe UI", "Noto Sans Arabic", "Arial", sans-serif;
+    -fx-font-size: 13px;
+}
+
+.auth-bg {
+    -fx-background-color: linear-gradient(to bottom right, #1a1a2e, #16213e);
+}
+
+.auth-card {
+    -fx-background-color: white;
+    -fx-background-radius: 12;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.35), 25, 0.2, 0, 8);
+    -fx-padding: 32;
+}
+
+.auth-title {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #2c3e50;
+}
+
+.auth-subtitle {
+    -fx-font-size: 12px;
+    -fx-text-fill: #7f8c8d;
+}
+
+.auth-label {
+    -fx-font-size: 12px;
+    -fx-text-fill: #555;
+    -fx-font-weight: bold;
+}
+
+.auth-field {
+    -fx-pref-height: 40;
+    -fx-font-size: 13px;
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
+    -fx-border-color: #d0d0d0;
+    -fx-padding: 0 10 0 10;
+}
+
+.auth-field:focused {
+    -fx-border-color: #3498db;
+    -fx-border-width: 2;
+}
+
+.auth-button-primary {
+    -fx-background-color: #3498db;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-font-size: 14px;
+    -fx-pref-height: 42;
+    -fx-background-radius: 6;
+    -fx-cursor: hand;
+}
+
+.auth-button-primary:hover {
+    -fx-background-color: #2980b9;
+}
+
+.auth-button-primary:disabled {
+    -fx-opacity: 0.6;
+}
+
+.auth-button-secondary {
+    -fx-background-color: transparent;
+    -fx-text-fill: #7f8c8d;
+    -fx-border-color: #bdc3c7;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-pref-height: 38;
+    -fx-cursor: hand;
+}
+
+.auth-button-secondary:hover {
+    -fx-background-color: #ecf0f1;
+}
+
+.auth-error {
+    -fx-text-fill: #e74c3c;
+    -fx-font-size: 12px;
+    -fx-wrap-text: true;
+    -fx-min-height: 18;
+}
+
+.auth-hint {
+    -fx-text-fill: #95a5a6;
+    -fx-font-size: 11px;
+    -fx-font-style: italic;
+}
+
+/* Admin views (used in Phase 5b) */
+.auth-toolbar {
+    -fx-padding: 10 0 10 0;
+    -fx-spacing: 10;
+    -fx-alignment: center-left;
+}
+
+.auth-page-title {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #2c3e50;
+}
+
+.auth-table {
+    -fx-background-color: white;
+    -fx-border-color: #e0e0e0;
+    -fx-border-radius: 6;
+}
+
+.auth-table .column-header {
+    -fx-background-color: #2c3e50;
+}
+
+.auth-table .column-header .label {
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+
+.auth-table .table-row-cell:selected {
+    -fx-background-color: #3498db;
+}
+
+.auth-table .table-row-cell:selected .text {
+    -fx-fill: white;
+}
