@@ -9,6 +9,7 @@ import api.AuthConfig;
 import api.AuthModule;
 import api.AuthSession;
 import internal.Lang;
+
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.NodeOrientation;
