@@ -88,7 +88,7 @@ public final class AuthModule {
 
 
        private void requireAdminForAdminScreens(String what) {
-              if ( !isLoggedIn() || !currentSession.can(what) ) {
+              if ( !isLoggedIn() || !currentSession.isAdmin()||!currentSession.can(what) ) {
                      throw new AccessDeniedException(
                              "Only admins can access " + what + " management");
               }
