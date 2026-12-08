@@ -228,6 +228,43 @@ public class UserService extends GenericService<User> {
        }
 
 
+       /**
+        Admin action: resets a user's password to the configured default.
+        Does NOT change isActive / failedAttempts / lockedUntil (reset != deactivation),
+        and does NOT force a logout of the target user.
+
+        @param userId
+        @param defaultPassword
+        @param actor
+
+        @return
+        */
+       public boolean resetPasswordToDefault(int userId , String defaultPassword , String actor) {
+              try {
+                     if ( defaultPassword == null || defaultPassword.isEmpty() ) {
+                            return false;
+                     }
+                     User user = get(userId);
+                     if ( user == null ) {
+                            return false;
+                     }
+
+                     String salt = PasswordHasher.generateSalt();
+                     user.passwordSalt = salt;
+                     user.passwordHash = PasswordHasher.hash(defaultPassword , salt);
+
+                     boolean ok = update(user);
+                     if ( ok ) {
+                            auditLogService.log(actor , "PASSWORD_RESET" , "USER" , user.id ,
+                                    "Password reset to default");
+                     }
+                     return ok;
+              } catch ( Exception e ) {
+                     return false;
+              }
+       }
+
+
        public boolean setActive(int userId , boolean active , String actor) {
               try {
                      User user = get(userId);

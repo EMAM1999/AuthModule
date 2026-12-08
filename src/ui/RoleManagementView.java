@@ -1,6 +1,7 @@
 package ui;
 
 import api.AuthModule;
+import internal.Icons;
 import internal.Lang;
 import model.Page;
 import model.PermissionEntry;
@@ -30,7 +31,6 @@ public class RoleManagementView {
         buildRoot();
     }
 
-    /** Returns the populated root Pane. Embed anywhere. */
     public Pane getPane() {
         if (!initialized) {
             refresh();
@@ -39,17 +39,16 @@ public class RoleManagementView {
         return root;
     }
 
-    /** Opens this view in its own modal Stage. */
     public void showAsWindow(Stage owner) {
         Stage stage = new Stage();
         stage.setTitle(Lang.t("roles.title"));
         if (owner != null) stage.initOwner(owner);
         stage.initModality(Modality.WINDOW_MODAL);
 
-        Scene scene = new Scene(getPane(), 760, 520);
+        Scene scene = new Scene(getPane(), 820, 540);
         try {
             scene.getStylesheets().add(RoleManagementView.class
-                    .getResource("/com/auth/resources/auth-styles.css").toExternalForm());
+                    .getResource("/resources/auth-styles.css").toExternalForm());
         } catch (Exception ignored) { }
 
         stage.setScene(scene);
@@ -79,23 +78,38 @@ public class RoleManagementView {
 
         TableColumn<Role, Integer> idCol = new TableColumn<>(Lang.t("roles.col.id"));
         idCol.setCellValueFactory(cd -> new SimpleObjectProperty<>(cd.getValue().id));
-        idCol.setPrefWidth(60);
+        idCol.setPrefWidth(50);
 
         TableColumn<Role, String> nameCol = new TableColumn<>(Lang.t("roles.col.name"));
         nameCol.setCellValueFactory(cd -> new SimpleStringProperty(cd.getValue().name));
-        nameCol.setPrefWidth(180);
+        nameCol.setPrefWidth(160);
 
         TableColumn<Role, String> descCol = new TableColumn<>(Lang.t("roles.col.description"));
         descCol.setCellValueFactory(cd -> new SimpleStringProperty(
                 cd.getValue().description == null ? "" : cd.getValue().description));
-        descCol.setPrefWidth(280);
+        descCol.setPrefWidth(260);
 
         TableColumn<Role, String> sysCol = new TableColumn<>(Lang.t("roles.col.system"));
         sysCol.setCellValueFactory(cd -> new SimpleStringProperty(
                 cd.getValue().isSystem ? Lang.t("roles.system.yes") : ""));
-        sysCol.setPrefWidth(90);
+        sysCol.setPrefWidth(80);
 
-        table.getColumns().addAll(idCol, nameCol, descCol, sysCol);
+        TableColumn<Role, Void> actionCol = new TableColumn<>(Lang.t("roles.action"));
+        actionCol.setPrefWidth(140);
+        actionCol.setSortable(false);
+        actionCol.setCellFactory(col -> new TableCell<Role, Void>() {
+            @Override
+            protected void updateItem(Void item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || getTableRow() == null || getTableRow().getItem() == null) {
+                    setGraphic(null);
+                    return;
+                }
+                setGraphic(buildActionButtons((Role) getTableRow().getItem()));
+            }
+        });
+
+        table.getColumns().addAll(idCol, nameCol, descCol, sysCol, actionCol);
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
         table.getStyleClass().add("auth-table");
         VBox.setVgrow(table, Priority.ALWAYS);
@@ -110,32 +124,20 @@ public class RoleManagementView {
             return row;
         });
 
-        Button editBtn = new Button(Lang.t("roles.edit"));
-        editBtn.getStyleClass().add("auth-button-secondary");
-        editBtn.setOnAction(e -> {
-            Role r = table.getSelectionModel().getSelectedItem();
-            if (r == null) { warn(Lang.t("roles.no.selection")); return; }
-            openAddOrEditDialog(r);
-        });
+        root.getChildren().addAll(title, toolbar, table);
+    }
 
-        Button editPermsBtn = new Button(Lang.t("roles.edit.permissions"));
-        editPermsBtn.getStyleClass().add("auth-button-secondary");
-        editPermsBtn.setOnAction(e -> {
-            Role r = table.getSelectionModel().getSelectedItem();
-            if (r == null) { warn(Lang.t("roles.no.selection")); return; }
-            openPermissionGrid(r);
-        });
+    private HBox buildActionButtons(Role r) {
+        Button editBtn = iconButton("edit", Lang.t("tip.edit"));
+        editBtn.setOnAction(e -> openAddOrEditDialog(r));
 
-        Button deleteBtn = new Button(Lang.t("roles.delete"));
-        deleteBtn.setStyle("-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-cursor: hand;");
+        Button permsBtn = iconButton("permissions", Lang.t("tip.permissions"));
+        permsBtn.setOnAction(e -> openPermissionGrid(r));
+
+        Button deleteBtn = iconButton("delete", Lang.t("tip.delete"));
+        deleteBtn.setStyle("-fx-background-color: #e74c3c; -fx-background-radius: 4; -fx-padding: 4;");
+        deleteBtn.setDisable(r.isSystem || !auth.roleService().canDelete(r));
         deleteBtn.setOnAction(e -> {
-            Role r = table.getSelectionModel().getSelectedItem();
-            if (r == null) { warn(Lang.t("roles.no.selection")); return; }
-            if (r.isSystem) { warn(Lang.t("roles.cannot.delete.system")); return; }
-            if (!auth.roleService().canDelete(r)) {
-                warn(Lang.t("roles.cannot.delete.admin"));
-                return;
-            }
             Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
             confirm.setTitle(Lang.t("common.confirm"));
             confirm.setHeaderText(null);
@@ -148,18 +150,30 @@ public class RoleManagementView {
             }
         });
 
-        HBox actions = new HBox(8, editBtn, editPermsBtn, deleteBtn);
-        actions.setAlignment(Pos.CENTER_RIGHT);
+        HBox box = new HBox(4, editBtn, permsBtn, deleteBtn);
+        box.setAlignment(Pos.CENTER);
+        return box;
+    }
 
-        root.getChildren().addAll(title, toolbar, table, actions);
+    private Button iconButton(String iconName, String tooltip) {
+        Button b = new Button();
+        b.getStyleClass().add("auth-button-secondary");
+        b.setTooltip(new Tooltip(tooltip));
+        b.setFocusTraversable(false);
+        b.setPadding(new Insets(3, 6, 3, 6));
+        if (Icons.hasIcon(iconName, 16)) {
+            b.setGraphic(Icons.load(iconName, 16));
+        } else {
+            b.setText(tooltip);
+            b.setStyle("-fx-font-size: 10px; -fx-padding: 2 4 2 4;");
+        }
+        return b;
     }
 
     public void refresh() {
         table.getItems().setAll(auth.roleService().getAllRolesOrdered());
         table.refresh();
     }
-
-    // --- Add / Edit Role dialog ---
 
     private void openAddOrEditDialog(Role existing) {
         boolean isEdit = existing != null;
@@ -176,7 +190,6 @@ public class RoleManagementView {
         TextArea descField = new TextArea(isEdit ? existing.description : "");
         descField.setPrefRowCount(3);
 
-        // System roles cannot be renamed
         if (isEdit && existing.isSystem) {
             nameField.setDisable(true);
         }
@@ -224,8 +237,6 @@ public class RoleManagementView {
 
         dlg.showAndWait();
     }
-
-    // --- Permission grid ---
 
     private void openPermissionGrid(Role role) {
         Stage stage = new Stage();
@@ -317,7 +328,7 @@ public class RoleManagementView {
         Scene scene = new Scene(gridRoot, 680, 520);
         try {
             scene.getStylesheets().add(RoleManagementView.class
-                    .getResource("/com/auth/resources/auth-styles.css").toExternalForm());
+                    .getResource("/resources/auth-styles.css").toExternalForm());
         } catch (Exception ignored) { }
 
         stage.setScene(scene);

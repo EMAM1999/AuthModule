@@ -1,6 +1,7 @@
 package ui;
 
 import api.AuthModule;
+import internal.Icons;
 import internal.Lang;
 import model.Role;
 import model.User;
@@ -34,7 +35,6 @@ public class UserManagementView {
         buildRoot();
     }
 
-    /** Returns the fully-populated root Pane. Embed anywhere. */
     public Pane getPane() {
         if (!initialized) {
             refresh();
@@ -43,17 +43,16 @@ public class UserManagementView {
         return root;
     }
 
-    /** Opens this view in its own modal Stage. */
     public void showAsWindow(Stage owner) {
         Stage stage = new Stage();
         stage.setTitle(Lang.t("users.title"));
         if (owner != null) stage.initOwner(owner);
         stage.initModality(Modality.WINDOW_MODAL);
 
-        Scene scene = new Scene(getPane(), 820, 540);
+        Scene scene = new Scene(getPane(), 900, 560);
         try {
             scene.getStylesheets().add(UserManagementView.class
-                    .getResource("/com/auth/resources/auth-styles.css").toExternalForm());
+                    .getResource("/resources/auth-styles.css").toExternalForm());
         } catch (Exception ignored) { }
 
         stage.setScene(scene);
@@ -61,12 +60,7 @@ public class UserManagementView {
         stage.showAndWait();
     }
 
-    /** Backward-compatible alias. */
-    public void show(Stage owner) {
-        showAsWindow(owner);
-    }
-
-    // --- Build UI once ---
+    public void show(Stage owner) { showAsWindow(owner); }
 
     private void buildRoot() {
         root.setPadding(new Insets(16));
@@ -83,26 +77,20 @@ public class UserManagementView {
         refreshBtn.getStyleClass().add("auth-button-secondary");
         refreshBtn.setOnAction(e -> refresh());
 
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-        HBox toolbar = new HBox(8, addBtn, refreshBtn, spacer);
+        HBox toolbar = new HBox(8, addBtn, refreshBtn);
         toolbar.setAlignment(Pos.CENTER_LEFT);
 
-        // Explicit cellValueFactories (fixes public-field binding issues)
         TableColumn<User, Integer> idCol = new TableColumn<>(Lang.t("users.col.id"));
-        idCol.setCellValueFactory(cd ->
-                new SimpleObjectProperty<>(cd.getValue().id));
-        idCol.setPrefWidth(60);
+        idCol.setCellValueFactory(cd -> new SimpleObjectProperty<>(cd.getValue().id));
+        idCol.setPrefWidth(50);
 
         TableColumn<User, String> userCol = new TableColumn<>(Lang.t("users.col.username"));
-        userCol.setCellValueFactory(cd ->
-                new SimpleStringProperty(cd.getValue().username));
-        userCol.setPrefWidth(140);
+        userCol.setCellValueFactory(cd -> new SimpleStringProperty(cd.getValue().username));
+        userCol.setPrefWidth(130);
 
         TableColumn<User, String> nameCol = new TableColumn<>(Lang.t("users.col.fullname"));
-        nameCol.setCellValueFactory(cd ->
-                new SimpleStringProperty(cd.getValue().fullName));
-        nameCol.setPrefWidth(200);
+        nameCol.setCellValueFactory(cd -> new SimpleStringProperty(cd.getValue().fullName));
+        nameCol.setPrefWidth(180);
 
         TableColumn<User, String> roleCol = new TableColumn<>(Lang.t("users.col.role"));
         roleCol.setCellValueFactory(cd -> {
@@ -110,28 +98,41 @@ public class UserManagementView {
             Role r = rid != null ? auth.roleService().get(rid) : null;
             return new SimpleStringProperty(r != null ? r.name : "—");
         });
-        roleCol.setPrefWidth(120);
+        roleCol.setPrefWidth(110);
 
         TableColumn<User, String> activeCol = new TableColumn<>(Lang.t("users.col.active"));
-        activeCol.setCellValueFactory(cd ->
-                new SimpleStringProperty(cd.getValue().isActive
-                        ? Lang.t("common.yes") : Lang.t("common.no")));
-        activeCol.setPrefWidth(80);
+        activeCol.setCellValueFactory(cd -> new SimpleStringProperty(
+                cd.getValue().isActive ? Lang.t("common.yes") : Lang.t("common.no")));
+        activeCol.setPrefWidth(70);
 
         TableColumn<User, String> lastLoginCol = new TableColumn<>(Lang.t("users.col.lastlogin"));
         lastLoginCol.setCellValueFactory(cd -> new SimpleStringProperty(
                 cd.getValue().lastLogin == null
                         ? Lang.t("users.never")
-                        : cd.getValue().lastLogin.format(FMT)
-        ));
-        lastLoginCol.setPrefWidth(160);
+                        : cd.getValue().lastLogin.format(FMT)));
+        lastLoginCol.setPrefWidth(150);
 
-        table.getColumns().addAll(idCol, userCol, nameCol, roleCol, activeCol, lastLoginCol);
+        TableColumn<User, Void> actionCol = new TableColumn<>(Lang.t("users.action"));
+        actionCol.setPrefWidth(160);
+        actionCol.setSortable(false);
+        actionCol.setCellFactory(col -> new TableCell<User, Void>() {
+            @Override
+            protected void updateItem(Void item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || getTableRow() == null || getTableRow().getItem() == null) {
+                    setGraphic(null);
+                    return;
+                }
+                User u = (User) getTableRow().getItem();
+                setGraphic(buildActionButtons(u));
+            }
+        });
+
+        table.getColumns().addAll(idCol, userCol, nameCol, roleCol, activeCol, lastLoginCol, actionCol);
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
         table.getStyleClass().add("auth-table");
         VBox.setVgrow(table, Priority.ALWAYS);
 
-        // Double-click row → edit
         table.setRowFactory(tv -> {
             TableRow<User> row = new TableRow<>();
             row.setOnMouseClicked(ev -> {
@@ -142,43 +143,18 @@ public class UserManagementView {
             return row;
         });
 
-        Button editBtn = new Button(Lang.t("users.edit"));
-        editBtn.getStyleClass().add("auth-button-secondary");
-        editBtn.setOnAction(e -> {
-            User u = table.getSelectionModel().getSelectedItem();
-            if (u == null) { warn(Lang.t("users.no.selection")); return; }
-            openAddOrEditDialog(u);
-        });
+        root.getChildren().addAll(title, toolbar, table);
+    }
 
-        Button changePwdBtn = new Button(Lang.t("users.change.password"));
-        changePwdBtn.getStyleClass().add("auth-button-secondary");
-        changePwdBtn.setOnAction(e -> {
-            User u = table.getSelectionModel().getSelectedItem();
-            if (u == null) { warn(Lang.t("users.no.selection")); return; }
-            boolean self = auth.getCurrentSession() != null
-                    && auth.getCurrentSession().userId == u.id;
-            ChangePasswordDialog dlg = new ChangePasswordDialog(
-                    auth, u, self,
-                    auth.getCurrentSession() != null
-                            ? auth.getCurrentSession().username : "SYSTEM");
-            if (dlg.show(root.getScene() != null
-                    ? (Stage) root.getScene().getWindow() : null)) {
-                info(Lang.t("users.password.changed"));
-            }
-        });
+    private HBox buildActionButtons(User u) {
+        boolean self = auth.getCurrentSession() != null
+                && auth.getCurrentSession().userId == u.id;
+        String actor = auth.getCurrentSession() != null
+                ? auth.getCurrentSession().username : "SYSTEM";
 
-        Button toggleBtn = new Button(Lang.t("users.toggle.active"));
-        toggleBtn.getStyleClass().add("auth-button-secondary");
+        Button toggleBtn = iconButton("toggle", Lang.t("tip.toggle"));
+        toggleBtn.setDisable(self);
         toggleBtn.setOnAction(e -> {
-            User u = table.getSelectionModel().getSelectedItem();
-            if (u == null) { warn(Lang.t("users.no.selection")); return; }
-            if (auth.getCurrentSession() != null
-                    && auth.getCurrentSession().userId == u.id) {
-                warn(Lang.t("users.cannot.self"));
-                return;
-            }
-            String actor = auth.getCurrentSession() != null
-                    ? auth.getCurrentSession().username : "SYSTEM";
             boolean ok = auth.userService().setActive(u.id, !u.isActive, actor);
             if (ok) {
                 info(u.isActive ? Lang.t("users.deactivated") : Lang.t("users.activated"));
@@ -186,16 +162,30 @@ public class UserManagementView {
             }
         });
 
-        Button deleteBtn = new Button(Lang.t("users.delete"));
-        deleteBtn.setStyle("-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-cursor: hand;");
-        deleteBtn.setOnAction(e -> {
-            User u = table.getSelectionModel().getSelectedItem();
-            if (u == null) { warn(Lang.t("users.no.selection")); return; }
-            if (auth.getCurrentSession() != null
-                    && auth.getCurrentSession().userId == u.id) {
-                warn(Lang.t("users.cannot.self"));
-                return;
+        Button resetBtn = iconButton("reset", Lang.t("tip.reset"));
+        resetBtn.setDisable(self);
+        resetBtn.setOnAction(e -> {
+            Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+            confirm.setTitle(Lang.t("common.confirm"));
+            confirm.setHeaderText(null);
+            confirm.setContentText(Lang.t("users.reset.confirm", u.username));
+            confirm.getButtonTypes().setAll(ButtonType.YES, ButtonType.NO);
+            Optional<ButtonType> r = confirm.showAndWait();
+            if (r.isPresent() && r.get() == ButtonType.YES) {
+                boolean ok = auth.userService().resetPasswordToDefault(
+                        u.id, auth.getDefaultResetPassword(), actor);
+                if (ok) info(Lang.t("users.password.reset"));
+                else    warn(Lang.t("common.error"));
             }
+        });
+
+        Button editBtn = iconButton("edit", Lang.t("tip.edit"));
+        editBtn.setOnAction(e -> openAddOrEditDialog(u));
+
+        Button deleteBtn = iconButton("delete", Lang.t("tip.delete"));
+        deleteBtn.setDisable(self);
+        deleteBtn.setStyle("-fx-background-color: #e74c3c; -fx-background-radius: 4; -fx-padding: 4;");
+        deleteBtn.setOnAction(e -> {
             Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
             confirm.setTitle(Lang.t("common.confirm"));
             confirm.setHeaderText(null);
@@ -208,10 +198,25 @@ public class UserManagementView {
             }
         });
 
-        HBox actions = new HBox(8, editBtn, changePwdBtn, toggleBtn, deleteBtn);
-        actions.setAlignment(Pos.CENTER_RIGHT);
+        HBox box = new HBox(4, toggleBtn, resetBtn, editBtn, deleteBtn);
+        box.setAlignment(Pos.CENTER);
+        return box;
+    }
 
-        root.getChildren().addAll(title, toolbar, table, actions);
+    private Button iconButton(String iconName, String tooltip) {
+        Button b = new Button();
+        b.getStyleClass().add("auth-button-secondary");
+        b.setTooltip(new Tooltip(tooltip));
+        b.setFocusTraversable(false);
+        b.setPadding(new Insets(3, 6, 3, 6));
+        if (Icons.hasIcon(iconName, 16)) {
+            b.setGraphic(Icons.load(iconName, 16));
+        } else {
+            // fallback text label so the button is still usable before icons exist
+            b.setText(tooltip);
+            b.setStyle("-fx-font-size: 10px; -fx-padding: 2 4 2 4;");
+        }
+        return b;
     }
 
     public void refresh() {
@@ -219,8 +224,6 @@ public class UserManagementView {
         table.getItems().setAll(users);
         table.refresh();
     }
-
-    // --- Add / Edit User dialog ---
 
     private void openAddOrEditDialog(User existing) {
         boolean isEdit = existing != null;
@@ -316,8 +319,6 @@ public class UserManagementView {
 
         dlg.showAndWait();
     }
-
-    // --- Alerts ---
 
     private void info(String msg) {
         Alert a = new Alert(Alert.AlertType.INFORMATION);

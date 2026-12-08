@@ -19,6 +19,7 @@ public class AuthConfig {
        private boolean createDefaultAdmin = true;
        private boolean enableLockout = true;
        private String languageCode = "en";   // "en" or "ar"
+       private String defaultResetPassword = "@emam1999";
 
 
        public AuthConfig language(String code) {
@@ -59,6 +60,22 @@ public class AuthConfig {
        public AuthConfig enableLockout(boolean b) {
               this.enableLockout = b;
               return this;
+       }
+
+
+       /**
+        Sets the password used by admin "Reset Password" actions.
+        Defaults to "@emam1999".
+        */
+       public AuthConfig defaultResetPassword(String password) {
+              this.defaultResetPassword = (password == null || password.isEmpty())
+                      ? "@emam1999" : password;
+              return this;
+       }
+
+
+       public String getDefaultResetPassword() {
+              return defaultResetPassword;
        }
 
        // ---- Accessors (package-friendly for internal use) ----

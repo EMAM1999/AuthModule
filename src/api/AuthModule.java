@@ -68,7 +68,8 @@ public final class AuthModule {
 
 
        /** Returns a Pane that manages users. Only for admins.
-        * @return  */
+
+        @return */
        public Pane getUserManagementPane() {
               requireAdminForAdminScreens("users");
               UserManagementView v = new UserManagementView(this);
@@ -77,7 +78,8 @@ public final class AuthModule {
 
 
        /** Returns a Pane that manages roles + permissions. Only for admins.
-        * @return  */
+
+        @return */
        public Pane getRoleManagementPane() {
               requireAdminForAdminScreens("roles");
               RoleManagementView v = new RoleManagementView(this);
@@ -265,10 +267,10 @@ public final class AuthModule {
               require(Permission.of(pageKey , action));
        }
 
+
        // -----------------------------------------------------------------
        // ADMIN SCREENS
        // -----------------------------------------------------------------
-
        public void showUserManagement(Stage owner) {
               if ( !isLoggedIn() || !currentSession.isAdmin() ) {
                      throw new AccessDeniedException("Only admins can manage users");
@@ -282,6 +284,34 @@ public final class AuthModule {
                      throw new AccessDeniedException("Only admins can manage roles");
               }
               new RoleManagementView(this).show(owner);
+       }
+
+
+       // -----------------------------------------------------------------
+       // PROFILE (any logged-in user)
+       // -----------------------------------------------------------------
+       /** Embeddable profile pane for the currently logged-in user. */
+       public Pane getProfilePane() {
+              if ( !isLoggedIn() ) {
+                     throw new AccessDeniedException("Login required to view profile");
+              }
+              ui.ProfileView v = new ui.ProfileView(this);
+              return v.getPane();
+       }
+
+
+       /** Convenience: open the profile in its own window. */
+       public void showProfile(Stage owner) {
+              if ( !isLoggedIn() ) {
+                     throw new AccessDeniedException("Login required to view profile");
+              }
+              new ui.ProfileView(this).showAsWindow(owner);
+       }
+
+
+       /** Configured default password used by admin "Reset Password". */
+       public String getDefaultResetPassword() {
+              return config.getDefaultResetPassword();
        }
 
        // -----------------------------------------------------------------
