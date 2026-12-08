@@ -53,7 +53,7 @@ public class AuthSession {
 
 
        public boolean isAdmin() {
-              return "ADMIN".equalsIgnoreCase(roleName);
+              return roleName.toUpperCase().contains("ADMIN");
        }
 
 
