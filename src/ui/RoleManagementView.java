@@ -95,7 +95,7 @@ public class RoleManagementView {
         sysCol.setPrefWidth(80);
 
         TableColumn<Role, Void> actionCol = new TableColumn<>(Lang.t("roles.action"));
-        actionCol.setPrefWidth(140);
+        actionCol.setPrefWidth(120);
         actionCol.setSortable(false);
         actionCol.setCellFactory(col -> new TableCell<Role, Void>() {
             @Override
@@ -128,13 +128,13 @@ public class RoleManagementView {
     }
 
     private HBox buildActionButtons(Role r) {
-        Button editBtn = iconButton("edit", Lang.t("tip.edit"));
+        Button editBtn = iconOnly("edit", Lang.t("tip.edit"));
         editBtn.setOnAction(e -> openAddOrEditDialog(r));
 
-        Button permsBtn = iconButton("permissions", Lang.t("tip.permissions"));
+        Button permsBtn = iconOnly("permissions", Lang.t("tip.permissions"));
         permsBtn.setOnAction(e -> openPermissionGrid(r));
 
-        Button deleteBtn = iconButton("delete", Lang.t("tip.delete"));
+        Button deleteBtn = iconOnly("delete", Lang.t("tip.delete"));
         deleteBtn.setStyle("-fx-background-color: #e74c3c; -fx-background-radius: 4; -fx-padding: 4;");
         deleteBtn.setDisable(r.isSystem || !auth.roleService().canDelete(r));
         deleteBtn.setOnAction(e -> {
@@ -155,18 +155,14 @@ public class RoleManagementView {
         return box;
     }
 
-    private Button iconButton(String iconName, String tooltip) {
+    /** Icon-only button. Never falls back to text. */
+    private Button iconOnly(String iconName, String tooltip) {
         Button b = new Button();
         b.getStyleClass().add("auth-button-secondary");
         b.setTooltip(new Tooltip(tooltip));
         b.setFocusTraversable(false);
         b.setPadding(new Insets(3, 6, 3, 6));
-        if (Icons.hasIcon(iconName, 16)) {
-            b.setGraphic(Icons.load(iconName, 16));
-        } else {
-            b.setText(tooltip);
-            b.setStyle("-fx-font-size: 10px; -fx-padding: 2 4 2 4;");
-        }
+        b.setGraphic(Icons.load(iconName, 16));
         return b;
     }
 

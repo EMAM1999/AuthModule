@@ -113,7 +113,7 @@ public class UserManagementView {
         lastLoginCol.setPrefWidth(150);
 
         TableColumn<User, Void> actionCol = new TableColumn<>(Lang.t("users.action"));
-        actionCol.setPrefWidth(160);
+        actionCol.setPrefWidth(140);
         actionCol.setSortable(false);
         actionCol.setCellFactory(col -> new TableCell<User, Void>() {
             @Override
@@ -123,8 +123,7 @@ public class UserManagementView {
                     setGraphic(null);
                     return;
                 }
-                User u = (User) getTableRow().getItem();
-                setGraphic(buildActionButtons(u));
+                setGraphic(buildActionButtons((User) getTableRow().getItem()));
             }
         });
 
@@ -152,7 +151,12 @@ public class UserManagementView {
         String actor = auth.getCurrentSession() != null
                 ? auth.getCurrentSession().username : "SYSTEM";
 
-        Button toggleBtn = iconButton("toggle", Lang.t("tip.toggle"));
+        // Toggle: icon reflects current state (active.png / inactive.png)
+        String toggleIcon = u.isActive ? "active" : "inactive";
+        String toggleTip = u.isActive
+                ? Lang.t("users.deactivate", "Deactivate")
+                : Lang.t("users.activate", "Activate");
+        Button toggleBtn = iconOnly(toggleIcon, toggleTip);
         toggleBtn.setDisable(self);
         toggleBtn.setOnAction(e -> {
             boolean ok = auth.userService().setActive(u.id, !u.isActive, actor);
@@ -162,7 +166,7 @@ public class UserManagementView {
             }
         });
 
-        Button resetBtn = iconButton("reset", Lang.t("tip.reset"));
+        Button resetBtn = iconOnly("reset", Lang.t("tip.reset"));
         resetBtn.setDisable(self);
         resetBtn.setOnAction(e -> {
             Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
@@ -179,10 +183,10 @@ public class UserManagementView {
             }
         });
 
-        Button editBtn = iconButton("edit", Lang.t("tip.edit"));
+        Button editBtn = iconOnly("edit", Lang.t("tip.edit"));
         editBtn.setOnAction(e -> openAddOrEditDialog(u));
 
-        Button deleteBtn = iconButton("delete", Lang.t("tip.delete"));
+        Button deleteBtn = iconOnly("delete", Lang.t("tip.delete"));
         deleteBtn.setDisable(self);
         deleteBtn.setStyle("-fx-background-color: #e74c3c; -fx-background-radius: 4; -fx-padding: 4;");
         deleteBtn.setOnAction(e -> {
@@ -203,19 +207,14 @@ public class UserManagementView {
         return box;
     }
 
-    private Button iconButton(String iconName, String tooltip) {
+    /** Icon-only button. Never falls back to text. */
+    private Button iconOnly(String iconName, String tooltip) {
         Button b = new Button();
         b.getStyleClass().add("auth-button-secondary");
         b.setTooltip(new Tooltip(tooltip));
         b.setFocusTraversable(false);
         b.setPadding(new Insets(3, 6, 3, 6));
-        if (Icons.hasIcon(iconName, 16)) {
-            b.setGraphic(Icons.load(iconName, 16));
-        } else {
-            // fallback text label so the button is still usable before icons exist
-            b.setText(tooltip);
-            b.setStyle("-fx-font-size: 10px; -fx-padding: 2 4 2 4;");
-        }
+        b.setGraphic(Icons.load(iconName, 16));
         return b;
     }
 

@@ -5,8 +5,7 @@ import javafx.scene.image.ImageView;
 
 /**
  Safe icon loader. Icons live under /resources/icons/<name>.png.
- If the file is missing or fails to load, returns an empty ImageView
- (the caller falls back to a text label). Never throws.
+ Never throws. returns an empty ImageView if the icon is missing
 
  @author MOHAMMED
  */
