@@ -71,7 +71,7 @@ public final class AuthModule {
 
         @return */
        public Pane getUserManagementPane() {
-              requireAdminForAdminScreens("users");
+              requirePermission("users" , Permission.VIEW);
               UserManagementView v = new UserManagementView(this);
               return v.getPane();
        }
@@ -81,17 +81,16 @@ public final class AuthModule {
 
         @return */
        public Pane getRoleManagementPane() {
-              requireAdminForAdminScreens("roles");
+              requirePermission("users" , Permission.VIEW);
               RoleManagementView v = new RoleManagementView(this);
               return v.getPane();
        }
 
 
-       private void requireAdminForAdminScreens(String what) {
-              System.out.println(currentSession.permissions);
-              if ( !isLoggedIn() || (!currentSession.isAdmin() && !currentSession.can(what, Permission.VIEW)) ) {
+       private void requirePermission(String pageKey , String action) {
+              if ( !isLoggedIn() || !currentSession.can(pageKey , action) ) {
                      throw new AccessDeniedException(
-                             "Only admins can access " + what + " management");
+                             "Missing permission: " + pageKey + ":" + action);
               }
        }
 
@@ -273,17 +272,13 @@ public final class AuthModule {
        // ADMIN SCREENS
        // -----------------------------------------------------------------
        public void showUserManagement(Stage owner) {
-              if ( !isLoggedIn() || !currentSession.isAdmin() ) {
-                     throw new AccessDeniedException("Only admins can manage users");
-              }
+              requirePermission("users" , Permission.VIEW);
               new UserManagementView(this).show(owner);
        }
 
 
        public void showRoleManagement(Stage owner) {
-              if ( !isLoggedIn() || !currentSession.isAdmin() ) {
-                     throw new AccessDeniedException("Only admins can manage roles");
-              }
+              requirePermission("roles" , Permission.VIEW);
               new RoleManagementView(this).show(owner);
        }
 

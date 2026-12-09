@@ -1,6 +1,7 @@
 package ui;
 
 import api.AuthModule;
+import api.Permission;
 import internal.Icons;
 import internal.Lang;
 import model.Role;
@@ -62,6 +63,12 @@ public class UserManagementView {
 
     public void show(Stage owner) { showAsWindow(owner); }
 
+
+    // ---- permission helpers ----
+    private boolean can(String action) {
+        return auth.can("users", action);
+    }
+
     private void buildRoot() {
         root.setPadding(new Insets(16));
         if (Lang.isRTL()) root.setNodeOrientation(NodeOrientation.RIGHT_TO_LEFT);
@@ -72,6 +79,9 @@ public class UserManagementView {
         Button addBtn = new Button(Lang.t("users.add"));
         addBtn.getStyleClass().add("auth-button-primary");
         addBtn.setOnAction(e -> openAddOrEditDialog(null));
+        // Gate: hide entirely if user cannot add
+        addBtn.setVisible(can(Permission.ADD));
+        addBtn.setManaged(can(Permission.ADD));
 
         Button refreshBtn = new Button(Lang.t("users.refresh"));
         refreshBtn.getStyleClass().add("auth-button-secondary");
@@ -135,7 +145,7 @@ public class UserManagementView {
         table.setRowFactory(tv -> {
             TableRow<User> row = new TableRow<>();
             row.setOnMouseClicked(ev -> {
-                if (ev.getClickCount() == 2 && !row.isEmpty()) {
+                if (ev.getClickCount() == 2 && !row.isEmpty() && can(Permission.EDIT)) {
                     openAddOrEditDialog(row.getItem());
                 }
             });
@@ -151,63 +161,78 @@ public class UserManagementView {
         String actor = auth.getCurrentSession() != null
                 ? auth.getCurrentSession().username : "SYSTEM";
 
-        // Toggle: icon reflects current state (active.png / inactive.png)
-        String toggleIcon = u.isActive ? "active" : "inactive";
-        String toggleTip = u.isActive
-                ? Lang.t("users.deactivate", "Deactivate")
-                : Lang.t("users.activate", "Activate");
-        Button toggleBtn = iconOnly(toggleIcon, toggleTip);
-        toggleBtn.setDisable(self);
-        toggleBtn.setOnAction(e -> {
-            boolean ok = auth.userService().setActive(u.id, !u.isActive, actor);
-            if (ok) {
-                info(u.isActive ? Lang.t("users.deactivated") : Lang.t("users.activated"));
-                refresh();
-            }
-        });
+        boolean canEdit   = can(Permission.EDIT);
+        boolean canDelete = can(Permission.DELETE);
 
-        Button resetBtn = iconOnly("reset", Lang.t("tip.reset"));
-        resetBtn.setDisable(self);
-        resetBtn.setOnAction(e -> {
-            Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
-            confirm.setTitle(Lang.t("common.confirm"));
-            confirm.setHeaderText(null);
-            confirm.setContentText(Lang.t("users.reset.confirm", u.username));
-            confirm.getButtonTypes().setAll(ButtonType.YES, ButtonType.NO);
-            Optional<ButtonType> r = confirm.showAndWait();
-            if (r.isPresent() && r.get() == ButtonType.YES) {
-                boolean ok = auth.userService().resetPasswordToDefault(
-                        u.id, auth.getDefaultResetPassword(), actor);
-                if (ok) info(Lang.t("users.password.reset"));
-                else    warn(Lang.t("common.error"));
-            }
-        });
-
-        Button editBtn = iconOnly("edit", Lang.t("tip.edit"));
-        editBtn.setOnAction(e -> openAddOrEditDialog(u));
-
-        Button deleteBtn = iconOnly("delete", Lang.t("tip.delete"));
-        deleteBtn.setDisable(self);
-        deleteBtn.setStyle("-fx-background-color: #e74c3c; -fx-background-radius: 4; -fx-padding: 4;");
-        deleteBtn.setOnAction(e -> {
-            Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
-            confirm.setTitle(Lang.t("common.confirm"));
-            confirm.setHeaderText(null);
-            confirm.setContentText(Lang.t("users.delete.confirm", u.username));
-            confirm.getButtonTypes().setAll(ButtonType.YES, ButtonType.NO);
-            Optional<ButtonType> r = confirm.showAndWait();
-            if (r.isPresent() && r.get() == ButtonType.YES) {
-                auth.userService().delete(u.id);
-                refresh();
-            }
-        });
-
-        HBox box = new HBox(4, toggleBtn, resetBtn, editBtn, deleteBtn);
+        HBox box = new HBox(4);
         box.setAlignment(Pos.CENTER);
+
+        if (canEdit) {
+            // Toggle
+            String toggleIcon = u.isActive ? "active" : "inactive";
+            String toggleTip = u.isActive
+                    ? Lang.t("users.deactivate", "Deactivate")
+                    : Lang.t("users.activate", "Activate");
+            Button toggleBtn = iconOnly(toggleIcon, toggleTip);
+            toggleBtn.setDisable(self);
+            toggleBtn.setOnAction(e -> {
+                boolean ok = auth.userService().setActive(u.id, !u.isActive, actor);
+                if (ok) {
+                    info(u.isActive ? Lang.t("users.deactivated") : Lang.t("users.activated"));
+                    refresh();
+                }
+            });
+
+            // Reset password
+            Button resetBtn = iconOnly("reset", Lang.t("tip.reset"));
+            resetBtn.setDisable(self);
+            resetBtn.setOnAction(e -> {
+                Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+                confirm.setTitle(Lang.t("common.confirm"));
+                confirm.setHeaderText(null);
+                confirm.setContentText(Lang.t("users.reset.confirm", u.username));
+                confirm.getButtonTypes().setAll(ButtonType.YES, ButtonType.NO);
+                Optional<ButtonType> r = confirm.showAndWait();
+                if (r.isPresent() && r.get() == ButtonType.YES) {
+                    boolean ok = auth.userService().resetPasswordToDefault(
+                            u.id, auth.getDefaultResetPassword(), actor);
+                    if (ok) info(Lang.t("users.password.reset"));
+                    else    warn(Lang.t("common.error"));
+                }
+            });
+
+            // Edit
+            Button editBtn = iconOnly("edit", Lang.t("tip.edit"));
+            editBtn.setOnAction(e -> openAddOrEditDialog(u));
+
+            box.getChildren().addAll(toggleBtn, resetBtn, editBtn);
+        }
+
+        if (canDelete) {
+            Button deleteBtn = iconOnly("delete", Lang.t("tip.delete"));
+            deleteBtn.setDisable(self);
+            deleteBtn.setStyle("-fx-background-color: #e74c3c; -fx-background-radius: 4; -fx-padding: 4;");
+            deleteBtn.setOnAction(e -> {
+                Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+                confirm.setTitle(Lang.t("common.confirm"));
+                confirm.setHeaderText(null);
+                confirm.setContentText(Lang.t("users.delete.confirm", u.username));
+                confirm.getButtonTypes().setAll(ButtonType.YES, ButtonType.NO);
+                Optional<ButtonType> r = confirm.showAndWait();
+                if (r.isPresent() && r.get() == ButtonType.YES) {
+                    auth.userService().delete(u.id);
+                    refresh();
+                }
+            });
+            box.getChildren().add(deleteBtn);
+        }
+
+        // Hide the column content if nothing can be done
+        box.setVisible(!box.getChildren().isEmpty());
+        box.setManaged(!box.getChildren().isEmpty());
         return box;
     }
 
-    /** Icon-only button. Never falls back to text. */
     private Button iconOnly(String iconName, String tooltip) {
         Button b = new Button();
         b.getStyleClass().add("auth-button-secondary");
@@ -226,6 +251,10 @@ public class UserManagementView {
 
     private void openAddOrEditDialog(User existing) {
         boolean isEdit = existing != null;
+
+        // Defensive: refuse to open if the user isn't allowed
+        if (isEdit && !can(Permission.EDIT)) return;
+        if (!isEdit && !can(Permission.ADD)) return;
 
         Dialog<Void> dlg = new Dialog<>();
         Stage ownerStage = root.getScene() != null

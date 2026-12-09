@@ -1,6 +1,7 @@
 package ui;
 
 import api.AuthModule;
+import api.Permission;
 import internal.Icons;
 import internal.Lang;
 import model.Page;
@@ -58,6 +59,12 @@ public class RoleManagementView {
 
     public void show(Stage owner) { showAsWindow(owner); }
 
+    // ---- permission helpers ----
+
+    private boolean can(String action) {
+        return auth.can("roles", action);
+    }
+
     private void buildRoot() {
         root.setPadding(new Insets(16));
         if (Lang.isRTL()) root.setNodeOrientation(NodeOrientation.RIGHT_TO_LEFT);
@@ -68,6 +75,8 @@ public class RoleManagementView {
         Button addBtn = new Button(Lang.t("roles.add"));
         addBtn.getStyleClass().add("auth-button-primary");
         addBtn.setOnAction(e -> openAddOrEditDialog(null));
+        addBtn.setVisible(can(Permission.ADD));
+        addBtn.setManaged(can(Permission.ADD));
 
         Button refreshBtn = new Button(Lang.t("roles.refresh"));
         refreshBtn.getStyleClass().add("auth-button-secondary");
@@ -117,7 +126,7 @@ public class RoleManagementView {
         table.setRowFactory(tv -> {
             TableRow<Role> row = new TableRow<>();
             row.setOnMouseClicked(ev -> {
-                if (ev.getClickCount() == 2 && !row.isEmpty()) {
+                if (ev.getClickCount() == 2 && !row.isEmpty() && can(Permission.EDIT)) {
                     openAddOrEditDialog(row.getItem());
                 }
             });
@@ -128,34 +137,46 @@ public class RoleManagementView {
     }
 
     private HBox buildActionButtons(Role r) {
-        Button editBtn = iconOnly("edit", Lang.t("tip.edit"));
-        editBtn.setOnAction(e -> openAddOrEditDialog(r));
+        boolean canEdit   = can(Permission.EDIT);
+        boolean canDelete = can(Permission.DELETE);
 
-        Button permsBtn = iconOnly("permissions", Lang.t("tip.permissions"));
-        permsBtn.setOnAction(e -> openPermissionGrid(r));
-
-        Button deleteBtn = iconOnly("delete", Lang.t("tip.delete"));
-        deleteBtn.setStyle("-fx-background-color: #e74c3c; -fx-background-radius: 4; -fx-padding: 4;");
-        deleteBtn.setDisable(r.isSystem || !auth.roleService().canDelete(r));
-        deleteBtn.setOnAction(e -> {
-            Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
-            confirm.setTitle(Lang.t("common.confirm"));
-            confirm.setHeaderText(null);
-            confirm.setContentText(Lang.t("roles.delete.confirm", r.name));
-            confirm.getButtonTypes().setAll(ButtonType.YES, ButtonType.NO);
-            Optional<ButtonType> res = confirm.showAndWait();
-            if (res.isPresent() && res.get() == ButtonType.YES) {
-                auth.roleService().delete(r.id);
-                refresh();
-            }
-        });
-
-        HBox box = new HBox(4, editBtn, permsBtn, deleteBtn);
+        HBox box = new HBox(4);
         box.setAlignment(Pos.CENTER);
+
+        if (canEdit) {
+            Button editBtn = iconOnly("edit", Lang.t("tip.edit"));
+            editBtn.setOnAction(e -> openAddOrEditDialog(r));
+
+            Button permsBtn = iconOnly("permissions", Lang.t("tip.permissions"));
+            permsBtn.setOnAction(e -> openPermissionGrid(r));
+
+            box.getChildren().addAll(editBtn, permsBtn);
+        }
+
+        if (canDelete) {
+            Button deleteBtn = iconOnly("delete", Lang.t("tip.delete"));
+            deleteBtn.setStyle("-fx-background-color: #e74c3c; -fx-background-radius: 4; -fx-padding: 4;");
+            deleteBtn.setDisable(r.isSystem || !auth.roleService().canDelete(r));
+            deleteBtn.setOnAction(e -> {
+                Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+                confirm.setTitle(Lang.t("common.confirm"));
+                confirm.setHeaderText(null);
+                confirm.setContentText(Lang.t("roles.delete.confirm", r.name));
+                confirm.getButtonTypes().setAll(ButtonType.YES, ButtonType.NO);
+                Optional<ButtonType> res = confirm.showAndWait();
+                if (res.isPresent() && res.get() == ButtonType.YES) {
+                    auth.roleService().delete(r.id);
+                    refresh();
+                }
+            });
+            box.getChildren().add(deleteBtn);
+        }
+
+        box.setVisible(!box.getChildren().isEmpty());
+        box.setManaged(!box.getChildren().isEmpty());
         return box;
     }
 
-    /** Icon-only button. Never falls back to text. */
     private Button iconOnly(String iconName, String tooltip) {
         Button b = new Button();
         b.getStyleClass().add("auth-button-secondary");
@@ -173,6 +194,8 @@ public class RoleManagementView {
 
     private void openAddOrEditDialog(Role existing) {
         boolean isEdit = existing != null;
+        if (isEdit && !can(Permission.EDIT)) return;
+        if (!isEdit && !can(Permission.ADD)) return;
 
         Dialog<Void> dlg = new Dialog<>();
         Stage ownerStage = root.getScene() != null
@@ -235,6 +258,8 @@ public class RoleManagementView {
     }
 
     private void openPermissionGrid(Role role) {
+        if (!can(Permission.EDIT)) return;
+
         Stage stage = new Stage();
         stage.setTitle(Lang.t("roles.matrix.title", role.name));
         Stage owner = root.getScene() != null
