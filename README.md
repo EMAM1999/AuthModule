@@ -197,3 +197,19 @@ git submodule add ../DatabaseManager lib/DatabaseManager-src
 ```
 — but this is optional. For a single-developer desktop project, separate repos + manual lib/*.jar is simpler.
 
+
+# Import in your maven project
+```xml
+	<repositories>
+		<repository>
+		    <id>jitpack.io</id>
+		    <url>https://jitpack.io</url>
+		</repository>
+	</repositories>
+
+	<dependency>
+	    <groupId>com.github.emam1999</groupId>
+	    <artifactId>AuthModule</artifactId>
+	    <version>Tag</version>
+	</dependency> 
+```
