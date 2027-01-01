@@ -182,7 +182,7 @@ public class LoginView {
               Scene scene = new Scene(root);
               try {
                      String css = LoginView.class
-                             .getResource("/resources/auth-styles.css")
+                             .getResource("/css/auth-styles.css")
                              .toExternalForm();
                      scene.getStylesheets().add(css);
               } catch ( Exception e ) {

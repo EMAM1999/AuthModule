@@ -76,7 +76,7 @@ public final class Lang {
 
 
        private static void load(Language lang , Map<String , String> target) {
-              String path = "/resources/strings_" + lang.getCode() + ".properties";
+              String path = "/strings_" + lang.getCode() + ".properties";
               try ( InputStreamReader r = new InputStreamReader(
                       Lang.class.getResourceAsStream(path) , StandardCharsets.UTF_8) ) {
                      Properties p = new Properties();

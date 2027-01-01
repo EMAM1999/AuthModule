@@ -30,7 +30,7 @@ public final class Icons {
                      return iv;
               }
               try {
-                     String path = "/resources/icons/" + name + ".png";
+                     String path = "/icons/" + name + ".png";
                      java.net.URL url = Icons.class.getResource(path);
                      if ( url != null ) {
                             iv.setImage(new Image(url.toExternalForm() , size , size , true , true));

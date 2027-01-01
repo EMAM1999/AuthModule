@@ -59,7 +59,7 @@ public class ProfileView {
               Scene scene = new Scene(getPane() , 520 , 460);
               try {
                      scene.getStylesheets().add(ProfileView.class
-                             .getResource("/resources/auth-styles.css").toExternalForm());
+                             .getResource("/css/auth-styles.css").toExternalForm());
               } catch ( Exception ignored ) {
               }
 

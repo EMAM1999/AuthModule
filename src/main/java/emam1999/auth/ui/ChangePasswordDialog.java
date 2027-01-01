@@ -134,7 +134,7 @@ public class ChangePasswordDialog {
               Scene scene = new Scene(root , 420 , Region.USE_COMPUTED_SIZE);
               try {
                      scene.getStylesheets().add(ChangePasswordDialog.class
-                             .getResource("/resources/auth-styles.css").toExternalForm());
+                             .getResource("/css/auth-styles.css").toExternalForm());
               } catch ( Exception ignored ) {
               }
 

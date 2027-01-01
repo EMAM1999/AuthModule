@@ -55,7 +55,7 @@ public class RoleManagementView {
               Scene scene = new Scene(getPane() , 820 , 540);
               try {
                      scene.getStylesheets().add(RoleManagementView.class
-                             .getResource("/resources/auth-styles.css").toExternalForm());
+                             .getResource("/css/auth-styles.css").toExternalForm());
               } catch ( Exception ignored ) {
               }
 
@@ -393,7 +393,7 @@ public class RoleManagementView {
               Scene scene = new Scene(gridRoot , 680 , 520);
               try {
                      scene.getStylesheets().add(RoleManagementView.class
-                             .getResource("/resources/auth-styles.css").toExternalForm());
+                             .getResource("/css/auth-styles.css").toExternalForm());
               } catch ( Exception ignored ) {
               }
 

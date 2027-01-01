@@ -53,7 +53,7 @@ public class UserManagementView {
         Scene scene = new Scene(getPane(), 900, 560);
         try {
             scene.getStylesheets().add(UserManagementView.class
-                    .getResource("/resources/auth-styles.css").toExternalForm());
+                    .getResource("/css/auth-styles.css").toExternalForm());
         } catch (Exception ignored) { }
 
         stage.setScene(scene);
